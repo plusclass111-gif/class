@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> نظام حجز مصادر التعلم</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* التنسيقات الأصلية الخاصة بك كما هي */
+        :root { --toffee-brown: #d3cbb4; --dark-navy: #3c5757; --white: #ffffff; --booked-red: #c1121f; --free-green: #155d27; }
+        body { margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; background-color: var(--toffee-brown); color: var(--dark-navy); }
+        .header-banner { width: 100%; background-color: var(--white); border-bottom: 5px solid var(--dark-navy); text-align: center; }
+        .header-banner img { width: 100%; max-height: 200px; object-fit: contain; display: block; }
+        header { background-color: var(--dark-navy); color: white; padding: 20px 10px; text-align: center; position: relative; }
+        .main-title { font-family: 'Amiri', serif; font-size: 35px; color: var(--toffee-brown); margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .menu-btn { position: absolute; right: 20px; top: 25px; font-size: 30px; cursor: pointer; color: white; }
+        .sidebar { height: 100%; width: 0; position: fixed; z-index: 2000; top: 0; right: 0; background-color: var(--dark-navy); overflow-x: hidden; transition: 0.4s; padding-top: 60px; }
+        .sidebar a { padding: 15px 25px; text-decoration: none; font-size: 18px; color: white; display: block; border-bottom: 1px solid #2c3e50; }
+        .periods-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 20px; max-width: 500px; margin: auto; }
+        .period-card { background: #fdfdfd; border: 2px solid var(--dark-navy); border-radius: 15px; padding: 20px 10px; text-align: center; font-weight: bold; box-shadow: 0 6px 0 var(--dark-navy); transition: 0.2s; cursor: pointer; }
+        .period-card:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--dark-navy); }
+        .is-booked { border-color: var(--booked-red) !important; box-shadow: 0 6px 0 var(--booked-red) !important; background: #fff5f5 !important; cursor: default; }
+        .status-text { font-size: 13px; margin-top: 8px; font-weight: 800; }
+        .content-section { padding: 20px; display: none; min-height: 80vh; }
+        .active-section { display: block; }
+        .data-card { background: white; border-radius: 15px; padding: 15px; border: 2px solid var(--dark-navy); margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+        th, td { border: 1px solid var(--dark-navy); padding: 12px; text-align: center; font-size: 14px; }
+        th { background: var(--dark-navy); color: white; }
+        .modal { display: none; position: fixed; z-index: 3000; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 20px; width: 85%; max-width: 400px; border-radius: 15px; border: 3px solid var(--dark-navy); }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ccc; font-family: 'Tajawal'; box-sizing: border-box; }
+        .btn-action { background: var(--dark-navy); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-danger { background: var(--booked-red); color: white; border: none; padding: 8px; border-radius: 5px; cursor: pointer; width: 100%; margin-top: 5px; font-weight: bold;}
+        .footer { background-color: var(--dark-navy); color: white; text-align: center; padding: 20px; margin-top: 30px; font-size: 14px; border-top: 4px solid var(--toffee-brown); }
+    </style>
+</head>
+<body>
+
+<div class="header-banner"><img src="https://k.top4top.io/p_3686e38dp0.png"></div>
+<header>
+    <div class="menu-btn" onclick="openNav()">☰</div>
+    <h1 class="main-title">في عالم الرقمنة... مرحباً بكم في نظام حجز مصادر التعلم</h1>
+</header>
+
+<div id="mySidebar" class="sidebar">
+    <a href="javascript:void(0)" onclick="closeNav()" style="font-size:35px;">×</a>
+    <a href="#" onclick="showSection('booking')">📅 حجز الحصص</a>
+    <a href="#" onclick="showSection('report')">📋 سجل الحجوزات اليومي</a>
+</div>
+
+<div id="booking" class="content-section active-section">
+    <div class="periods-grid" id="periodsGrid"></div>
+</div>
+
+<div id="report" class="content-section">
+    <div class="data-card">
+        <h3>📋 سجل الحجوزات اليومي</h3>
+        <input type="date" id="searchDate" onchange="renderReport()">
+        <table>
+            <thead><tr><th>الحصة</th><th>المعلم</th><th>التخصص</th></tr></thead>
+            <tbody id="reportTableBody"></tbody>
+        </table>
+        <button class="btn-action" style="margin-top:15px; background:var(--free-green);" onclick="window.print()">🖨️ طباعة</button>
+    </div>
+</div>
+
+
+</div>
+
+<div id="bookingModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle">تأكيد الحجز</h3>
+        <select id="modalTeacherSelect"></select>
+        <select id="modalSubjectSelect"></select>
+        <button class="btn-action" onclick="confirmBooking()">تأكيد الحجز ✅</button>
+        <button onclick="closeModal()" style="width:100%; border:none; background:none; color:red; margin-top:10px; cursor:pointer;">إلغاء</button>
+    </div>
+</div>
+
+<footer class="footer">
+<p>فكرة وتصميم:نوال ناجم الغنبوصية </p>
+<p>©️ 2025 / 2026</p>
+
+</footer>
+
+<script>
+    // 1. ضعي رابط السكريبت الخاص بك هنا
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxRkkOlEjblodxLLoRaHnRpvMQF98kbnWQSeDCEfJoq7yB7LOVIJcvUnsjTnWQMMnn92g/exec";
+    
+    let teachers = [
+    "خميس عبدالله الغنبوصي", "راشد خميس الغنبوصي", "راشد سالم العريمي", 
+    "أحمد خميس الغنبوصي", "طاهر صالح الجعفري", "صالح عبدالله الغنبوصي", 
+    "محمود سالم الغيلاني", "نايف غابش الغنبوصي", "يحيى خلفان الغنبوصي", 
+    "خالد ناجم الغنبوصي", "عبدالله صالح الغيلاني", "فهد سعيد الساعدي", 
+    "حمود علي المطاعني", "محمود سعيد الغنبوصي", "حمد سالم الغنبوصي", 
+    "ناصر سالم العامري", "سالم سليم الغنبوصي", "محمد ناصر الساعدي", 
+    "هلال محمد الغنبوصي", "محمد سالم الغنبوصي", "محمد سعيد الغنبوصي", 
+    "علي حمد الكاسبي", "خالد عبدالله السنيدي", "هيثم فايل الغنبوصي", 
+    "محمد زكي", "عمر سالم الغنبوصي", "محمد راشد الحربي", 
+    "نواف هلال الغيلاني", "مبارك علي الغنبوصي", "ناصر أحمد الغنبوصي", 
+    "محمد علي الغنبوصي", "كريم بلقاسم مليتي", "سيد عبدالواحد", 
+    "فريد المختار", "محمود سعيد راشد", "عبدالله مسعود الغنبوصي", 
+    "خالد جمعه الغيلاني", "سعيد خميس السنيدي", "علي فايل السنيدي", 
+    "عبدالله جمعه الغنبوصي", "وليد فايل الغنبوصي", "نواف سعد العريمي"
+];
+    let subjects = [" التربية الإسلامية", "اللغة العربية", "العلوم", "الرياضيات", "الدراسات الاجتماعية", "الفيزياء", "الكيمياء", "الاحياء", "اللغة الانجليزية", "تقنية المعلومات", "مهارات الموسيقية", "مهارات الحياتية", "مدير المدرسة",  "الفنون البصرية", "الرياضة البدنية", "الأخصائي الاجتماعي ", "الأخصائي النفسي ", "فني مختبر ", "أخصائي التوجيه المهني ", "أخصائي مصادر التعلم ", "أخصائي إداري مالي ", "أخصائي أنشطة ", " فني دعم أجهزة مدرسية", "منسق شؤون مدرسية "];
+    let allBookings = [];
+    let currentPeriod = null;
+    const pNames = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
+
+    function openNav() { document.getElementById("mySidebar").style.width = "280px"; }
+    function closeNav() { document.getElementById("mySidebar").style.width = "0"; }
+
+    function showSection(id) {
+        document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active-section'));
+        document.getElementById(id).classList.add('active-section');
+        if(id === 'settings') updateSettingsLists();
+        closeNav();
+    }
+
+    // جلب البيانات من قوقل شيت
+    async function fetchBookings() {
+        try {
+            const res = await fetch(`${SCRIPT_URL}?nocache=${Date.now()}`);
+            allBookings = await res.json();
+            renderGrid();
+            renderReport();
+        } catch (e) { console.error("خطأ في الجلب"); }
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('periodsGrid');
+        grid.innerHTML = '';
+        const today = new Date().toISOString().split('T')[0];
+        pNames.forEach((name, i) => {
+            const pNum = i + 1;
+            const b = allBookings.find(x => x.period == pNum && x.date == today);
+            const card = document.createElement('div');
+            card.className = `period-card ${b ? 'is-booked' : ''}`;
+            card.innerHTML = `<div>الحصة ${name}</div><div class="status-text">${b ? '🔒 '+b.teacher : '🟢 متاحة'}</div>`;
+            if(!b) card.onclick = () => openModal(pNum);
+            grid.appendChild(card);
+        });
+    }
+
+    function openModal(p) {
+        currentPeriod = p;
+        document.getElementById('modalTeacherSelect').innerHTML = teachers.map(t => `<option>${t}</option>`).join('');
+        document.getElementById('modalSubjectSelect').innerHTML = subjects.map(s => `<option>${s}</option>`).join('');
+        document.getElementById('bookingModal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('bookingModal').style.display = 'none'; }
+
+    // تأكيد الحجز (هنا سر التعديل)
+    async function confirmBooking() {
+        const teacher = document.getElementById('modalTeacherSelect').value;
+        const subject = document.getElementById('modalSubjectSelect').value;
+        const date = new Date().toISOString().split('T')[0];
+        
+        // تحديث الواجهة فوراً
+        allBookings.push({ date, period: currentPeriod, teacher, subject });
+        renderGrid();
+        closeModal();
+
+        // إرسال البيانات عبر الرابط لضمان الحفظ
+        const query = `?action=add&date=${date}&period=${currentPeriod}&teacher=${encodeURIComponent(teacher)}&subject=${encodeURIComponent(subject)}`;
+        
+        try {
+            await fetch(SCRIPT_URL + query, { mode: 'no-cors' });
+            setTimeout(fetchBookings, 2000); // تحديث صامت بعد ثانيتين
+        } catch (e) { console.error("فشل الإرسال"); }
+    }
+
+    function renderReport() {
+    const searchInput = document.getElementById('searchDate').value; // الصيغة: YYYY-MM-DD
+    const tbody = document.getElementById('reportTableBody');
+    tbody.innerHTML = '';
+    
+    if(!searchInput) return;
+
+    // تصفية مع ضمان تطابق النوع (String)
+    const filtered = allBookings.filter(b => String(b.date).trim() === String(searchInput).trim());
+    
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="color:red;">لا توجد حجوزات مسجلة لهذا التاريخ</td></tr>';
+        return;
+    }
+
+    filtered.sort((a, b) => a.period - b.period).forEach(b => {
+        tbody.innerHTML += `<tr>
+            <td>الحصة ${pNames[parseInt(b.period)-1]}</td>
+            <td>${b.teacher}</td>
+            <td>${b.subject}</td>
+        </tr>`;
+    });
+}
+
+    function updateSettingsLists() {
+        document.getElementById('deleteTeacherSelect').innerHTML = teachers.map(t => `<option>${t}</option>`).join('');
+    }
+
+    window.onload = fetchBookings;
+</script>
+</body>
+</html>
